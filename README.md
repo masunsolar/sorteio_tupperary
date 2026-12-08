@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Número da Sorte 🍀
 
-## Getting Started
+Site de rifas da **Aryadne Froio** (produtos Tupperware). Substitui a arte que era editada à mão:
+a cliente abre o link no WhatsApp, escolhe os números, recebe o Pix na hora e acompanha tudo por um
+link próprio. A organizadora confirma os pagamentos e faz o sorteio na live com uma roleta.
 
-First, run the development server:
+| Documento | Para quem |
+|---|---|
+| [docs/GUIA-DA-ARYADNE.md](docs/GUIA-DA-ARYADNE.md) | A organizadora: como usar o painel, sem termos técnicos |
+| [docs/PUBLICAR.md](docs/PUBLICAR.md) | Quem vai colocar o site no ar (Supabase + hospedagem em casa) |
+| [docs/RELATORIO-DE-TESTES.md](docs/RELATORIO-DE-TESTES.md) | O que foi testado, resultados, revisão de segurança e pendências |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Tecnologias
+
+- **Next.js 16 + TypeScript** (App Router, Server Actions, React 19, Tailwind 4)
+- **Supabase**: Postgres (regras de negócio e travas), Auth (login da organizadora), Storage (fotos)
+- **Docker** (build `standalone`) + **Cloudflare Tunnel** para hospedar em casa
+- Testes: **Vitest** (unitários e banco) e **Playwright** (navegador, celular emulado)
+
+## Como as peças se encaixam
+
+```
+Celular da cliente ──► Next.js (servidor) ──chave secreta──► funções pub_*  ┐
+                          │                                                  ├─► schema "app" (privado)
+Celular da organizadora ──┘ ──sessão de login──────────► funções admin_* ┘     RLS ligado, sem acesso direto
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- As tabelas ficam num schema `app` que a API do Supabase **não expõe**. Ninguém lê tabela direto.
+- Tudo passa por funções SQL: `pub_*` (só o servidor do site chama) e `admin_*` (só quem está em
+  `app.admins`). Por isso, mesmo que a chave secreta vazasse, ela **não** confirma pagamento nem sorteia.
+- "Um número nunca vai para duas pessoas" é garantido pela **chave primária** `(rifa_id, numero)`,
+  não por código JavaScript. Testado com 50 pessoas clicando no mesmo número ao mesmo tempo.
+- O sorteio roda **no banco**, com `gen_random_bytes` (criptográfico). A roleta só anima o resultado
+  que já foi gravado, e um gatilho impede alterar ou apagar o resultado.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Rodar no seu computador
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Precisa de Node 22 e Docker.
 
-## Learn More
+```bash
+npm install
+npm run db:start          # sobe Postgres/Auth/Storage locais (Docker)
+cp .env.example .env.local
+npx supabase status -o env   # copie API_URL, PUBLISHABLE_KEY e SECRET_KEY para o .env.local
+npm run dev:seed          # rifa de exemplo + login admin@local.test / SenhaLocal123
+npm run dev               # http://localhost:3000  (painel em /admin)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Testes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run lint && npm run typecheck
+npm run test:unit         # Pix (BR Code), validações
+npm run test:db           # regras, concorrência, sorteio, permissões (precisa do db:start)
+npm run test:e2e          # navegador: fluxo da cliente, da organizadora e tentativas de burlar
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+O GitHub roda tudo isso sozinho a cada push (`.github/workflows/testes.yml`).
 
-## Deploy on Vercel
+## Estrutura
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+supabase/migrations/   banco: tabelas, regras, funções, permissões, pg_cron
+src/app/r/[slug]/      página da rifa (cartela, reserva)
+src/app/meus/[token]/  "meus números" da cliente (Pix, status, resultado)
+src/app/admin/         painel da organizadora (login, rifas, reservas, sorteio)
+src/lib/               Pix, validação, rate limit, acesso ao Supabase
+src/proxy.ts           CSP com nonce, proteção do /admin, cabeçalhos
+tests/                 unit/, db/, e2e/
+```

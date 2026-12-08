@@ -44,3 +44,7 @@ next-env.d.ts
 /test-results
 /playwright-report
 !.env.example
+
+# testes
+/test-results
+/playwright-report

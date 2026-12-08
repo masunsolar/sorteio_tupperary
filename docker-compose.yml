@@ -1,0 +1,28 @@
+# Hospedagem em casa: o app + um túnel da Cloudflare (não precisa abrir portas no roteador).
+#   1) cp .env.example .env.producao   e preencha
+#   2) docker compose up -d --build
+# Veja o passo a passo em docs/PUBLICAR.md
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    env_file: .env.producao
+    # Só escuta no próprio computador; o acesso de fora passa pelo túnel.
+    ports:
+      - "127.0.0.1:3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - site
+    profiles: ["tunel"]

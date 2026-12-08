@@ -1,0 +1,44 @@
+# Roda lint, tipos e TODOS os testes (unitários, banco e E2E) a cada push.
+name: testes
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx eslint .
+      - run: npx tsc --noEmit
+      - run: npx vitest run --project unit
+
+      - name: Subir Supabase local (Postgres + Auth + Storage)
+        run: npx supabase start
+      - name: Gerar .env.local com as chaves locais
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "RATE_LIMIT_SALT=$(openssl rand -hex 32)"
+            echo "SITE_URL=http://localhost:3100"
+            echo "TRUSTED_PROXY_COUNT=1"
+          } > .env.local
+      - run: npx vitest run --project db
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
