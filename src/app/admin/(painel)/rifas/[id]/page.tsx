@@ -7,7 +7,7 @@ import { urlFoto } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validacao";
 import { BotaoCompartilhar } from "@/components/Compartilhar";
 import { BotaoAcao, FormPremio, FormRifa, type PremioAdmin, type RifaAdmin } from "../../componentes";
-import { excluirRifaAction, mudarStatusAction, removerPremioAction } from "../../acoes";
+import { anonimizarAction, excluirRifaAction, mudarStatusAction, removerPremioAction } from "../../acoes";
 
 export default async function EditarRifa({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,6 +46,12 @@ export default async function EditarRifa({ params }: { params: Promise<{ id: str
           )}
           {rifa.status === "aberta" && !rifa.tem_reservas && (
             <BotaoAcao cor="neutro" acao={mudarStatusAction.bind(null, rifa.id, "rascunho")}>Voltar para rascunho</BotaoAcao>
+          )}
+          {rifa.status === "sorteada" && (
+            <BotaoAcao cor="neutro" acao={anonimizarAction.bind(null, rifa.id)}
+              confirmar="Apagar os telefones e reduzir os nomes desta rifa (ex.: 'Maria S.')? Faça isso depois de entregar os prêmios. Não dá para desfazer.">
+              Apagar dados pessoais (LGPD)
+            </BotaoAcao>
           )}
           {rifa.status === "rascunho" && !rifa.tem_reservas && (
             <BotaoAcao cor="neutro" acao={excluirRifaAction.bind(null, rifa.id)} confirmar="Excluir este rascunho de vez?">Excluir rascunho</BotaoAcao>

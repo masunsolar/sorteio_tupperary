@@ -8,9 +8,19 @@ import { clienteServico } from "@/lib/supabase/server";
  * IP do cliente. Atrás de proxy (Vercel, Cloudflare, Caddy...), o IP real é o
  * que o ÚLTIMO proxy confiável anotou no X-Forwarded-For. Pegar o primeiro
  * item seria um erro: o próprio cliente pode forjá-lo.
+ *
+ * ATENÇÃO: o Next só preenche o X-Forwarded-For quando o cliente NÃO manda
+ * um. Sem proxy na frente, o cliente controla esse valor. Por isso o app
+ * deve sempre ficar atrás de um proxy (Vercel, Netlify, Cloudflare, Caddy).
  */
 export async function ipCliente(): Promise<string> {
   const h = await headers();
+  // Proxy que entrega o IP num cabeçalho próprio (ex.: Cloudflare -> cf-connecting-ip).
+  const proprio = env.cabecalhoIp;
+  if (proprio) {
+    const v = h.get(proprio)?.trim();
+    if (v) return v;
+  }
   const xff = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const n = env.proxiesConfiaveis;
   if (n > 0 && xff.length >= n) return xff[xff.length - n];

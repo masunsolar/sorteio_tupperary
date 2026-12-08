@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { reservarAction } from "./acoes";
@@ -20,6 +20,11 @@ interface Props {
 
 const POR_PAGINA = 100;
 
+/** Só usado no clique de "Escolher pra mim" (é só uma sugestão; o sorteio de verdade é no servidor). */
+function sortearDaLista(lista: number[]) {
+  return lista[Math.floor(Math.random() * lista.length)];
+}
+
 /** Formata o WhatsApp enquanto a pessoa digita: (18) 98124-2910 */
 function mascaraTelefone(v: string) {
   const d = v.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
@@ -31,7 +36,8 @@ function mascaraTelefone(v: string) {
 
 export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }: Props) {
   const router = useRouter();
-  const [selecionados, setSelecionados] = useState<number[]>([]);
+  const [selecionadosBrutos, setSelecionadosBrutos] = useState<number[]>([]);
+  const setSelecionados = (f: (s: number[]) => number[]) => setSelecionadosBrutos((s) => f(s.filter((n) => !estados.has(n))));
   const [soLivres, setSoLivres] = useState(false);
   const [pagina, setPagina] = useState(0);
   const [info, setInfo] = useState<string | null>(null);
@@ -43,13 +49,11 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
   const [enviando, iniciar] = useTransition();
   const dialogo = useRef<HTMLDialogElement>(null);
 
-  const estados = useMemo(() => {
-    const m = new Map<number, Estado>();
-    for (const n of reservados) m.set(n, "reservado");
-    for (const p of pagos) m.set(p.n, "pago");
-    return m;
-  }, [reservados, pagos]);
-  const donos = useMemo(() => new Map(pagos.map((p) => [p.n, p.nome])), [pagos]);
+  // (o React Compiler memoriza isso automaticamente)
+  const estados = new Map<number, Estado>();
+  for (const n of reservados) estados.set(n, "reservado");
+  for (const p of pagos) estados.set(p.n, "pago");
+  const donos = new Map(pagos.map((p) => [p.n, p.nome]));
 
   // Atualiza a cartela a cada 15 s (quem mais está reservando aparece).
   useEffect(() => {
@@ -60,15 +64,13 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
     return () => clearInterval(id);
   }, [router, vendasAbertas]);
 
-  // Se algum número selecionado foi pego por outra pessoa, tira da seleção e avisa.
-  useEffect(() => {
-    const perdidos = selecionados.filter((n) => estados.has(n));
-    if (perdidos.length) {
-      setSelecionados((s) => s.filter((n) => !estados.has(n)));
-      setAviso(`O número ${perdidos.map((n) => numeroFmt(n, total)).join(", ")} acabou de ser reservado por outra pessoa.`);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estados]);
+  // Se algum número escolhido foi pego por outra pessoa (cartela atualizou),
+  // ele sai da seleção na hora — derivado na renderização, sem efeito.
+  const perdidos = selecionadosBrutos.filter((n) => estados.has(n));
+  const selecionados = perdidos.length ? selecionadosBrutos.filter((n) => !estados.has(n)) : selecionadosBrutos;
+  const avisoPerdidos = perdidos.length
+    ? `O número ${perdidos.map((n) => numeroFmt(n, total)).join(", ")} acabou de ser reservado por outra pessoa.`
+    : null;
 
   const paginas = Math.ceil(total / POR_PAGINA);
   const inicio = pagina * POR_PAGINA + 1;
@@ -93,7 +95,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
     const disponiveis: number[] = [];
     for (let n = 1; n <= total; n++) if (!estados.has(n) && !selecionados.includes(n)) disponiveis.push(n);
     if (!disponiveis.length) return;
-    const n = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+    const n = sortearDaLista(disponiveis);
     setSelecionados((s) => [...s, n].sort((a, b) => a - b));
     setPagina(Math.floor((n - 1) / POR_PAGINA));
     setInfo(`Sorteamos o nº ${numeroFmt(n, total)} para você 🍀`);
@@ -179,7 +181,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
       </div>
 
       <p aria-live="polite" className="mt-2 min-h-6 text-sm font-semibold text-roxo-700">
-        {aviso ? <span className="text-magenta-700">{aviso}</span> : info}
+        {avisoPerdidos ?? aviso ? <span className="text-magenta-700">{avisoPerdidos ?? aviso}</span> : info}
       </p>
 
       <div className="mt-1 grid grid-cols-5 gap-2 sm:grid-cols-10" role="group" aria-label="Números da cartela">
@@ -220,7 +222,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
                 {selecionados.map((n) => numeroFmt(n, total)).join(", ")}
               </p>
             </div>
-            <button type="button" onClick={() => setSelecionados([])} className="min-h-12 rounded-xl px-3 text-sm font-bold text-roxo-700">
+            <button type="button" onClick={() => setSelecionadosBrutos([])} className="min-h-12 rounded-xl px-3 text-sm font-bold text-roxo-700">
               Limpar
             </button>
             <button type="button" onClick={abrir} className="min-h-12 rounded-2xl bg-magenta-600 px-5 font-bold text-white shadow-md active:scale-[0.98]">

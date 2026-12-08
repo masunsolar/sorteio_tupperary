@@ -31,6 +31,10 @@ export const env = {
     return (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   },
   /** Quantos proxies confiáveis estão na frente do app (para ler o IP real). */
+  /** Cabeçalho com o IP real definido pelo seu proxy (ex.: "cf-connecting-ip"). Opcional. */
+  get cabecalhoIp() {
+    return process.env.IP_HEADER?.toLowerCase() || null;
+  },
   get proxiesConfiaveis() {
     return Number(process.env.TRUSTED_PROXY_COUNT ?? "1");
   },
