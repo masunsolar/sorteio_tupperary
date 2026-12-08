@@ -1,26 +1,98 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Paleta inspirada na arte original da rifa */
+@theme {
+  --color-roxo-950: #2a0b4d;
+  --color-roxo-900: #3b0f6e;
+  --color-roxo-800: #4c148f;
+  --color-roxo-700: #5b1a9e;
+  --color-roxo-600: #7b2cbf;
+  --color-roxo-500: #8e2de2;
+  --color-roxo-200: #dcc4f7;
+  --color-roxo-100: #efe3fc;
+  --color-roxo-50: #f8f2fe;
+
+  --color-magenta-700: #a0125f;
+  --color-magenta-600: #c2187a;
+  --color-magenta-500: #d9348f;
+  --color-magenta-100: #fbe3f0;
+
+  --color-dourado-600: #c97a00;
+  --color-dourado-500: #f5a623;
+  --color-dourado-300: #ffd27a;
+  --color-dourado-100: #fff3d6;
+
+  --color-verde-700: #0f7a4f;
+  --color-verde-100: #dcf5e8;
+
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-titulo: var(--font-fredoka), var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-roxo-50);
+  color: #24123a;
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+.fundo-roxo {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.14) 0 2px, transparent 3px) 0 0 / 28px 28px,
+    linear-gradient(160deg, var(--color-roxo-500) 0%, var(--color-roxo-700) 55%, var(--color-magenta-700) 130%);
+}
+
+.titulo-sorte {
+  font-family: var(--font-titulo);
+  color: var(--color-dourado-300);
+  text-shadow: 0 2px 0 var(--color-dourado-600), 0 4px 12px rgba(0, 0, 0, 0.25);
+  letter-spacing: 0.02em;
+}
+
+/* Foco sempre visível para quem navega por teclado */
+:focus-visible {
+  outline: 3px solid var(--color-dourado-500);
+  outline-offset: 2px;
+}
+
+/* Carrossel de prêmios com "snap" */
+.carrossel {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.carrossel::-webkit-scrollbar { display: none; }
+.carrossel > * { scroll-snap-align: center; }
+
+/* Roleta e confete */
+@keyframes pulsar {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes cair {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0.9; }
+}
+@keyframes surgir {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.pulsar { animation: pulsar 1.2s ease-in-out infinite; }
+.surgir { animation: surgir 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.confete {
+  position: fixed;
+  top: 0;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: cair linear forwards;
+  pointer-events: none;
+  z-index: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsar, .surgir, .confete { animation: none !important; }
 }
