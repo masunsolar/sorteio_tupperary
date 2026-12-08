@@ -108,9 +108,9 @@ inventado pelo visitante, o que contornaria o rate limit. Corrigido com `TRUSTED
 `IP_HEADER` (ex.: `cf-connecting-ip`). O guia de publicação exige túnel ou proxy, e o
 `docker-compose.yml` só expõe a porta em `127.0.0.1`.
 
-**Observação:** o código tem a chave `sb_secret_N7UND0…` em `scripts/dev-seed.mjs` e nos testes.
-Ela é a chave **pública de demonstração** que o Supabase CLI usa em toda instalação local, e o script se
-recusa a rodar fora do `localhost`. Não é um segredo.
+**Achado 2:** o script de demonstração e os testes tinham fixa no código a chave de exemplo do Supabase
+local. Ela é pública (a mesma em toda instalação), mas o *push protection* do GitHub bloqueou o envio, e
+chave no código é mau hábito. Agora tudo lê do `.env.local`, e a chave foi removida de **todo** o histórico do git.
 
 ## Pendências
 
