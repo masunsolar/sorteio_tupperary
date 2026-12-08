@@ -120,6 +120,6 @@ chave no código é mau hábito. Agora tudo lê do `.env.local`, e a chave foi r
 | Testar no Supabase **na nuvem** | Precisa de conta (os testes rodaram no Supabase local, que usa as mesmas imagens) | Você, ao publicar |
 | Testar em celulares reais (iPhone/Safari) | Só tenho Chromium aqui | Você, no checklist final |
 | HawkScan (scan dinâmico/DAST) | Precisa de `HAWK_API_KEY` da StackHawk, que não está configurada | Opcional: crie a conta grátis e rode `hawk scan` |
-| Workflows do GitHub (`testes.yml`, `manter-ativo.yml`) | Escritos, mas só rodam no GitHub depois do push. Ainda **não vi rodarem** | Conferir a aba Actions depois do push |
+| `manter-ativo.yml` (ping diário) | Só roda depois de definir a variável `SITE_URL` no GitHub. O `testes.yml` já rodou no GitHub e passou em todas as etapas | Você, ao publicar |
 | Termos de uso da hospedagem | A Vercel Hobby proíbe uso comercial. Hospedando em casa isso não se aplica | Ao escolher |
 | **Questão legal** | No Brasil, rifa com fins lucrativos sem autorização pode ser enquadrada como loteria não autorizada (Decreto-Lei 6.259/1944). Não sou advogado. Vale se informar, principalmente se o volume crescer | Vocês |
