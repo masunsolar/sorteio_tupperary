@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { informarPagamentoAction } from "./acoes";
 import { Contagem } from "@/components/Contagem";
+import { TextoBotao } from "@/components/Carregando";
 
 /** Recarrega os dados de tempos em tempos enquanto algo pode mudar. */
 export function AutoAtualizar({ segundos }: { segundos: number }) {
@@ -73,16 +74,19 @@ export function BotaoJaPaguei({ token }: { token: string }) {
         <button
           type="button"
           disabled={enviando}
+          aria-busy={enviando}
           onClick={() =>
             iniciar(async () => {
               const r = await informarPagamentoAction(token);
               if (!r.ok) setErro(r.erro ?? "Erro");
               router.refresh();
+              // A confirmação aparece no topo: leva a cliente até ela (senão parece que nada aconteceu)
+              if (r.ok) window.scrollTo({ top: 0, behavior: "smooth" });
             })
           }
           className="min-h-12 flex-1 rounded-xl bg-magenta-600 font-bold text-white disabled:opacity-60"
         >
-          {enviando ? "Enviando…" : "Sim, paguei"}
+          <TextoBotao pendente={enviando} texto="Avisando…">Sim, paguei</TextoBotao>
         </button>
       </div>
       {erro && <p role="alert" className="text-sm font-semibold text-magenta-700">{erro}</p>}

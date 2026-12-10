@@ -7,6 +7,7 @@ import { formatarTelefone } from "@/lib/pix";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { IconeWhatsApp } from "@/components/Compartilhar";
 import { BotaoAcao, Mensagem, campo, rotulo, useAcaoForm } from "../../../componentes";
+import { TextoBotao } from "@/components/Carregando";
 import {
   cancelarReservaAction, confirmarPagamentoAction, liberarNumeroAction, novoLinkAction, vendaManualAction,
 } from "../../../acoes";
@@ -174,8 +175,8 @@ function VendaManual({ rifaId, aoCriar }: { rifaId: string; aoCriar: (l: string)
         <label className={rotulo}>WhatsApp (opcional)<input name="telefone" type="tel" className={campo} /></label>
         <div className="flex flex-col gap-2 sm:col-span-3">
           <Mensagem r={estado?.ok ? { ok: true, msg: "Venda lançada!" } : estado} />
-          <button disabled={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
-            {enviando ? "Lançando…" : "Lançar venda paga"}
+          <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
+            <TextoBotao pendente={enviando} texto="Lançando…">Lançar venda paga</TextoBotao>
           </button>
         </div>
       </form>

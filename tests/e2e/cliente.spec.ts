@@ -96,3 +96,51 @@ test("telefone e sobrenome completo nunca aparecem nas páginas públicas", asyn
   await page.goto(`/r/${r.slug}`);
   await expect(page.getByText("Joaquina A.").first()).toBeVisible();
 });
+
+// ---------------------------------------------------------------- Resposta ao toque (Lei de Doherty)
+/** Atrasa as respostas do servidor (simula 4G ruim). Prefetch não é atrasado, como na vida real ele já aconteceu. */
+async function servidorLento(page: import("@playwright/test").Page, ms: number) {
+  await page.route("**/*", async (r) => {
+    const h = r.request().headers();
+    const navegacao = (h["rsc"] && !h["next-router-prefetch"]) || h["next-action"];
+    if (navegacao) await new Promise((s) => setTimeout(s, ms));
+    await r.continue();
+  });
+}
+
+test("com servidor lento, tocar numa rifa mostra resposta na hora (esqueleto), sem parecer travado", async ({ page }) => {
+  const r = await criarRifa();
+  await page.goto("/");
+  const link = page.locator(`a[href="/r/${r.slug}"]`).first();
+  await link.scrollIntoViewIfNeeded(); // o prefetch acontece quando o link aparece na tela
+  await page.waitForTimeout(1500);
+  await servidorLento(page, 3000);
+  const t0 = Date.now();
+  await link.click();
+  await page.locator('main[aria-busy="true"]').waitFor({ timeout: 2000 });
+  // A tela muda muito antes dos 3 s do servidor
+  expect(Date.now() - t0).toBeLessThan(1000);
+  await expect(page.getByRole("heading", { name: /Escolha seu número/ })).toBeVisible({ timeout: 10_000 });
+});
+
+test("com servidor lento, os botões mostram que estão trabalhando e a confirmação fica à vista", async ({ page }) => {
+  const r = await criarRifa();
+  await page.goto(`/r/${r.slug}`);
+  await page.getByRole("button", { name: /^Número 5, livre/ }).click();
+  await page.getByRole("button", { name: "Reservar", exact: true }).click();
+  await page.getByLabel("Seu nome").fill("Cliente Paciente");
+  await page.getByLabel("Seu WhatsApp").pressSequentially("18991113355");
+  await page.getByRole("checkbox", { name: /Concordo/ }).check();
+  await servidorLento(page, 1500);
+
+  await page.getByRole("button", { name: /Reservar e pagar/ }).click();
+  await expect(page.locator('button[aria-busy="true"]')).toContainText("Guardando seus números");
+  await page.waitForURL(/\/meus\//, { timeout: 15_000 });
+  await expect(page.getByText("Falta pagar")).toBeInViewport();
+
+  await page.getByRole("button", { name: "Já paguei ✓" }).click();
+  await page.getByRole("button", { name: "Sim, paguei" }).click();
+  await expect(page.locator('button[aria-busy="true"]')).toContainText("Avisando");
+  // A confirmação aparece onde a cliente está olhando (a página sobe até ela)
+  await expect(page.getByText("Recebemos seu aviso!")).toBeInViewport({ timeout: 15_000 });
+});

@@ -112,11 +112,28 @@ export default async function PaginaRifa({ params }: Props) {
             </div>
           </dl>
 
-          {rifa.link_live && (
-            <a href={rifa.link_live} target="_blank" rel="noopener noreferrer nofollow" className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white px-5 font-bold text-roxo-700 shadow">
-              <span className="size-2.5 rounded-full bg-red-500 pulsar" aria-hidden /> Assistir à live do sorteio
-            </a>
-          )}
+          <div className="mx-auto mt-4 max-w-md text-left">
+            <div className="flex justify-between text-xs font-bold text-white/90">
+              <span>{ocupados} de {rifa.total_numeros} números já escolhidos</span>
+              <span>{pct}%</span>
+            </div>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Números já escolhidos" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-dourado-300" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+
+          <div className="mx-auto mt-5 flex max-w-md flex-col gap-2">
+            {rifa.vendas_abertas && (
+              <a href="#cartela" className="flex min-h-14 items-center justify-center rounded-2xl bg-dourado-300 font-titulo text-xl font-bold text-roxo-950 shadow-lg">
+                Escolher meu número ↓
+              </a>
+            )}
+            {rifa.link_live && (
+              <a href={rifa.link_live} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 font-bold text-roxo-700 shadow">
+                <span className="size-2.5 rounded-full bg-red-500 pulsar" aria-hidden /> Assistir à live do sorteio
+              </a>
+            )}
+          </div>
         </section>
 
         {sorteioFeito && (
@@ -147,16 +164,6 @@ export default async function PaginaRifa({ params }: Props) {
           </div>
           {rifa.premios.length > 1 && <p className="text-center text-xs font-semibold text-roxo-900/60">Arraste para o lado para ver todos →</p>}
         </section>
-
-        <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-roxo-100">
-          <div className="flex justify-between text-sm font-bold text-roxo-800">
-            <span>{ocupados} de {rifa.total_numeros} números já escolhidos</span>
-            <span>{pct}%</span>
-          </div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-roxo-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-gradient-to-r from-roxo-500 to-magenta-600" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
 
         <MinhasReservas slug={rifa.slug} />
 
@@ -194,15 +201,18 @@ export default async function PaginaRifa({ params }: Props) {
           <p className="mt-3 text-xs text-roxo-900/60">Mostramos só o primeiro nome e a inicial. Entram no sorteio apenas números com pagamento confirmado.</p>
         </details>
 
-        <section className="rounded-3xl bg-roxo-100/60 p-4 text-sm text-roxo-900/85">
-          <h2 className="font-titulo text-lg font-bold text-roxo-800">Como funciona</h2>
-          <ol className="mt-1 list-decimal space-y-1 pl-5">
-            <li>Escolha um ou mais números e informe nome e WhatsApp.</li>
-            <li>Pague o Pix com o valor exato e toque em “Já paguei”.</li>
-            <li>Quando a {"organizadora"} confirmar, seu número fica roxo na cartela.</li>
+        <details className="group rounded-3xl bg-roxo-100/60 p-4 text-sm text-roxo-900/85">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-titulo text-lg font-bold text-roxo-800">
+            Regras do sorteio
+            <span className="transition group-open:rotate-180" aria-hidden>▾</span>
+          </summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            <li>Só concorrem números com pagamento confirmado pela organizadora (eles ficam roxos na cartela).</li>
+            <li>Se você não tocar em “Já paguei” no prazo, o número volta a ficar livre.</li>
             <li>O sorteio é feito ao vivo, um prêmio por vez. Número premiado não concorre de novo.</li>
-          </ol>
-        </section>
+            <li>O número é sorteado pelo sistema e fica registrado — ninguém consegue sortear de novo.</li>
+          </ul>
+        </details>
       </main>
     </>
   );

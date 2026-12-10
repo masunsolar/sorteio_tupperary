@@ -14,7 +14,7 @@ executado está em [Pendências](#pendências), com o motivo.
 | Tipos | `npx tsc --noEmit` | ✅ 0 erros |
 | Unitários (Pix) | `npm run test:unit` | ✅ 13/13 |
 | Banco (regras, concorrência, sorteio, permissões) | `npm run test:db` | ✅ 50/50 (rodado 3× seguidas, sem falha intermitente) |
-| E2E no navegador | `npm run test:e2e` | ✅ 15/15 contra `next start` **e** 15/15 contra o **container Docker** |
+| E2E no navegador | `npm run test:e2e` | ✅ 17/17 contra `next start` (os 15 originais também passaram contra o **container Docker**) |
 | Auditoria de dependências | `npm audit` | ✅ 0 vulnerabilidades |
 | Imagem Docker | `docker build` + subir com sistema de arquivos somente-leitura | ✅ sobe, healthcheck ok, roda como usuário `node` (não root) |
 | Build de produção | `next build` | ✅ |
@@ -88,6 +88,20 @@ concorrente a menos) e apagar os dados pessoais (LGPD).
 | Força bruta no login | Bloqueada pelo rate limit |
 | Upload de arquivo que não é imagem | Recusado. Uma foto válida vira WebP **sem EXIF/GPS** |
 | Cabeçalhos | CSP com nonce, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP |
+
+### Resposta ao toque (atualização de 10/12/2026)
+Medido com o servidor atrasado de propósito (simulando 4G ruim), tocando numa rifa na página inicial:
+
+| | Até a tela reagir |
+|---|---|
+| Antes | **2.406 ms** sem nenhuma mudança (parecia travado) |
+| Depois | **~170 ms** (média de 3 medições): aparece o esqueleto da página |
+
+Dois testes novos garantem que isso não volta:
+- Com o servidor atrasado 3 s, tocar numa rifa precisa mudar a tela em menos de 1 s. Conferi que o teste
+  **falha** quando o esqueleto é removido.
+- Com o servidor lento, os botões mostram o que estão fazendo ("Guardando seus números…", "Avisando…"), e a
+  confirmação depois de "Já paguei" aparece **dentro da tela**, sem precisar rolar.
 
 ## Revisão de segurança
 

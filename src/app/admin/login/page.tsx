@@ -2,6 +2,7 @@
 
 import { entrarAction } from "./acoes";
 import { useAcaoForm } from "../(painel)/componentes";
+import { TextoBotao } from "@/components/Carregando";
 
 export default function Login() {
   const [estado, acao, enviando] = useAcaoForm(entrarAction);
@@ -18,8 +19,8 @@ export default function Login() {
           <input name="senha" type="password" required autoComplete="current-password" className="min-h-12 rounded-xl border-2 border-roxo-200 px-3 font-normal" />
         </label>
         {estado?.erro && <p role="alert" className="rounded-xl bg-magenta-100 p-3 text-sm font-semibold text-magenta-700">{estado.erro}</p>}
-        <button disabled={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
-          {enviando ? "Entrando…" : "Entrar"}
+        <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
+          <TextoBotao pendente={enviando} texto="Entrando…">Entrar</TextoBotao>
         </button>
       </form>
     </main>

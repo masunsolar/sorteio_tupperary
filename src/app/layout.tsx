@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await headers();
 
   return (
-    <html lang="pt-BR" className={`${fredoka.variable} ${nunito.variable}`}>
+    <html data-scroll-behavior="smooth" lang="pt-BR" className={`${fredoka.variable} ${nunito.variable}`}>
       <body className="min-h-dvh antialiased">
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">
           Pular para o conteúdo

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { TextoBotao } from "@/components/Carregando";
+import { Confete } from "@/components/Confete";
 import { numeroFmt, reais } from "@/lib/formato";
 import { mudarStatusAction, sortearAction, type ResultadoSorteio } from "../../../acoes";
 
@@ -17,29 +19,6 @@ export interface Painel {
   aguardando_confirmacao: number;
   pendentes_ativas: number;
   premios: PremioPainel[];
-}
-
-const CORES = ["#f5a623", "#ffd27a", "#c2187a", "#d9348f", "#ffffff", "#8e2de2", "#1fa855"];
-
-function gerarPecas() {
-  return Array.from({ length: 90 }, (_, i) => ({
-    left: Math.random() * 100,
-    delay: Math.random() * 1.2,
-    dur: 2.6 + Math.random() * 2.2,
-    cor: CORES[i % CORES.length],
-    rot: Math.random() * 360,
-  }));
-}
-
-function Confete() {
-  const [pecas] = useState(gerarPecas);
-  return (
-    <div aria-hidden>
-      {pecas.map((p, i) => (
-        <span key={i} className="confete" style={{ left: `${p.left}vw`, background: p.cor, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, transform: `rotate(${p.rot}deg)` }} />
-      ))}
-    </div>
-  );
 }
 
 export function PalcoSorteio({ painel }: { painel: Painel }) {
@@ -64,6 +43,17 @@ export function PalcoSorteio({ painel }: { painel: Painel }) {
     const t = setTimeout(() => setFase("pronto"), 5000);
     return () => clearTimeout(t);
   }, [fase]);
+
+  // Enquanto o servidor sorteia, a roleta já gira (só visual) — sem tela parada na live.
+  // O número que vale continua sendo SÓ o que o servidor devolver.
+  useEffect(() => {
+    if (fase !== "girando" || resultado) return;
+    const premiados = new Set(painel.premios.map((x) => x.resultado?.numero));
+    const lista = painel.numeros_pagos.filter((n) => !premiados.has(n));
+    if (!lista.length) return;
+    const id = setInterval(() => setVisor(lista[Math.floor(Math.random() * lista.length)]), 60);
+    return () => clearInterval(id);
+  }, [fase, resultado, painel]);
 
   /** Anima a roleta passando pelos números concorrentes e PARA no resultado do servidor. */
   function animar(r: ResultadoSorteio) {
@@ -236,6 +226,7 @@ function EncerrarBotao({ rifaId }: { rifaId: string }) {
     <button
       type="button"
       disabled={p}
+      aria-busy={p}
       onClick={() => {
         if (!window.confirm("Encerrar as vendas agora?")) return;
         iniciar(async () => {
@@ -243,9 +234,9 @@ function EncerrarBotao({ rifaId }: { rifaId: string }) {
           router.refresh();
         });
       }}
-      className="mt-3 min-h-12 rounded-xl bg-roxo-600 px-5 font-bold text-white"
+      className="mt-3 min-h-12 rounded-xl bg-roxo-600 px-5 font-bold text-white disabled:opacity-70"
     >
-      Encerrar vendas agora
+      <TextoBotao pendente={p} texto="Encerrando…">Encerrar vendas agora</TextoBotao>
     </button>
   );
 }

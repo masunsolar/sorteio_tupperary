@@ -3,6 +3,8 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { Cabecalho } from "@/components/Cabecalho";
 import { BotaoCompartilhar, IconeWhatsApp } from "@/components/Compartilhar";
+import { Confete } from "@/components/Confete";
+import { Passos } from "@/components/Passos";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { buscarMinhaReserva } from "@/lib/dados";
 import { env } from "@/lib/env";
@@ -47,6 +49,8 @@ export default async function MeusNumeros({ params }: Props) {
   const ganhou = r.premios_ganhos.length > 0;
   const sorteioTerminou = r.rifa.status === "sorteada";
   const sorteioComecou = r.rifa.qtd_sorteados > 0;
+  // Em que passo a cliente está (some quando a reserva foi cancelada/expirou)
+  const passos = r.status === "pendente" || r.status === "aguardando" ? 1 : r.status === "paga" ? (sorteioTerminou ? 3 : 2) : null;
 
   let pix: { codigo: string; qr: string } | null = null;
   if (r.pix && (r.status === "pendente" || r.status === "aguardando")) {
@@ -79,7 +83,10 @@ export default async function MeusNumeros({ params }: Props) {
           <p className="text-xs text-roxo-900/60">Reserva {r.codigo}</p>
         </div>
 
+        {passos !== null && <Passos feitos={passos as 1 | 2 | 3} />}
+
         {/* Resultado do sorteio */}
+        {ganhou && <Confete />}
         {ganhou && (
           <section className="surgir rounded-3xl bg-gradient-to-br from-dourado-300 to-dourado-500 p-5 text-center text-roxo-950 shadow-lg">
             <p className="text-5xl" aria-hidden>🎉</p>
@@ -105,7 +112,7 @@ export default async function MeusNumeros({ params }: Props) {
         )}
 
         {/* Status */}
-        <section className={`rounded-3xl p-4 ring-1 ${st.cor}`}>
+        <section className={`entrar rounded-3xl p-4 ring-1 ${st.cor}`}>
           <p className="font-titulo text-xl font-bold">
             <span aria-hidden>{st.icone}</span> {st.titulo}
           </p>

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { reservarAction } from "./acoes";
 import { nomeCurto, numeroFmt, reais } from "@/lib/formato";
 import { salvarReservaLocal } from "@/components/MinhasReservas";
+import { Passos } from "@/components/Passos";
+import { TextoBotao } from "@/components/Carregando";
 
 type Estado = "livre" | "reservado" | "pago";
 
@@ -88,6 +90,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
     if (e === "reservado") return setInfo(`Nº ${numeroFmt(n, total)} · reservado, aguardando pagamento`);
     if (!vendasAbertas) return;
     setInfo(null);
+    navigator.vibrate?.(12);
     setSelecionados((s) => (s.includes(n) ? s.filter((x) => x !== n) : [...s, n].sort((a, b) => a - b)));
   }
 
@@ -126,7 +129,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
 
   const classe = (n: number) => {
     const e = estados.get(n);
-    if (selecionados.includes(n)) return "bg-magenta-600 text-white border-magenta-700 shadow-lg scale-[1.04]";
+    if (selecionados.includes(n)) return "saltar bg-magenta-600 text-white border-magenta-700 shadow-lg";
     if (e === "pago") return "bg-roxo-600 text-white border-roxo-700";
     if (e === "reservado") return "bg-dourado-100 text-dourado-600 border-dourado-300";
     return vendasAbertas
@@ -135,7 +138,12 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
   };
 
   return (
-    <section aria-labelledby="titulo-cartela" className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-roxo-100 sm:p-6">
+    <section id="cartela" aria-labelledby="titulo-cartela" className="scroll-mt-4 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-roxo-100 sm:p-6">
+      {vendasAbertas && (
+        <div className="mb-4">
+          <Passos feitos={0} />
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="titulo-cartela" className="font-titulo text-2xl font-bold text-roxo-800">
@@ -212,7 +220,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
 
       {/* Barra fixa embaixo com o total */}
       {vendasAbertas && selecionados.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-roxo-100 bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 shadow-[0_-8px_24px_rgba(59,15,110,0.15)] backdrop-blur">
+        <div className="entrar fixed inset-x-0 bottom-0 z-40 border-t border-roxo-100 bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 shadow-[0_-8px_24px_rgba(59,15,110,0.15)] backdrop-blur">
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="font-titulo text-lg font-bold leading-tight text-roxo-800">
@@ -225,7 +233,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
             <button type="button" onClick={() => setSelecionadosBrutos([])} className="min-h-12 rounded-xl px-3 text-sm font-bold text-roxo-700">
               Limpar
             </button>
-            <button type="button" onClick={abrir} className="min-h-12 rounded-2xl bg-magenta-600 px-5 font-bold text-white shadow-md active:scale-[0.98]">
+            <button type="button" onClick={abrir} className="min-h-12 rounded-2xl bg-magenta-600 px-5 font-bold text-white shadow-md">
               Reservar
             </button>
           </div>
@@ -244,6 +252,7 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
         <form onSubmit={enviar} className="flex flex-col gap-4 p-5 pb-[max(env(safe-area-inset-bottom),20px)]">
           <div className="flex items-start justify-between gap-3">
             <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-magenta-600">Passo 2 de 3</p>
               <h3 id="titulo-reserva" className="font-titulo text-2xl font-bold text-roxo-800">Quase lá!</h3>
               <p className="text-sm text-roxo-900/75">
                 {selecionados.length} {selecionados.length === 1 ? "número" : "números"}:{" "}
@@ -297,9 +306,10 @@ export function Cartela({ slug, total, preco, reservados, pagos, vendasAbertas }
           <button
             type="submit"
             disabled={enviando || selecionados.length === 0}
+            aria-busy={enviando}
             className="min-h-14 rounded-2xl bg-magenta-600 text-lg font-bold text-white shadow-md disabled:opacity-60"
           >
-            {enviando ? "Reservando…" : `Reservar e pagar ${reais(valor)} no Pix`}
+            <TextoBotao pendente={enviando} texto="Guardando seus números…">{`Reservar e pagar ${reais(valor)} no Pix`}</TextoBotao>
           </button>
           <p className="text-center text-xs text-roxo-900/65">O Pix aparece na próxima tela. A reserva fica guardada por alguns minutos enquanto você paga.</p>
         </form>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Resultado } from "@/lib/admin";
 import { isoParaLocal } from "@/lib/formato";
 import { salvarConfigAction, salvarPremioAction, salvarRifaAction } from "./acoes";
+import { TextoBotao } from "@/components/Carregando";
 
 /**
  * Como useActionState, mas envia via onSubmit: assim o React NÃO limpa o
@@ -60,6 +61,7 @@ export function BotaoAcao({
       <button
         type="button"
         disabled={pendente}
+        aria-busy={pendente}
         onClick={() => {
           if (confirmar && !window.confirm(confirmar)) return;
           setErro(null);
@@ -72,7 +74,7 @@ export function BotaoAcao({
         }}
         className={`${pequeno ? "min-h-10 px-3 text-sm" : "min-h-12 px-4"} rounded-xl font-bold disabled:opacity-50 ${cores[cor]}`}
       >
-        {pendente ? "…" : children}
+        <TextoBotao pendente={pendente} texto="Aguarde…">{children}</TextoBotao>
       </button>
       {erro && <span role="alert" className="max-w-xs text-xs font-bold text-magenta-700">{erro}</span>}
     </span>
@@ -195,8 +197,8 @@ export function FormRifa({ rifa }: { rifa?: RifaAdmin }) {
       )}
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Mensagem r={estado} />
-        <button disabled={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
-          {enviando ? "Salvando…" : rifa ? "Salvar alterações" : "Criar rifa"}
+        <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
+          <TextoBotao pendente={enviando} texto="Salvando…">{rifa ? "Salvar alterações" : "Criar rifa"}</TextoBotao>
         </button>
       </div>
     </form>
@@ -270,8 +272,8 @@ export function FormPremio({ rifaId, premio, proximaColocacao, fotoUrl, bloquead
         <div className="flex flex-col justify-end gap-2">
           <Mensagem r={estado} />
           {!bloqueado && (
-            <button disabled={enviando} className="min-h-12 rounded-xl bg-roxo-600 px-4 font-bold text-white disabled:opacity-60">
-              {enviando ? "Salvando…" : premio ? "Salvar prêmio" : "Adicionar prêmio"}
+            <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-xl bg-roxo-600 px-4 font-bold text-white disabled:opacity-60">
+              <TextoBotao pendente={enviando} texto={preview ? "Enviando foto…" : "Salvando…"}>{premio ? "Salvar prêmio" : "Adicionar prêmio"}</TextoBotao>
             </button>
           )}
         </div>
@@ -331,8 +333,8 @@ export function FormConfig({ c }: { c: ConfigAdmin }) {
       </label>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Mensagem r={estado?.ok ? { ok: true, msg: "Configurações salvas!" } : estado} />
-        <button disabled={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
-          {enviando ? "Salvando…" : "Salvar configurações"}
+        <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
+          <TextoBotao pendente={enviando} texto="Salvando…">Salvar configurações</TextoBotao>
         </button>
       </div>
     </form>
