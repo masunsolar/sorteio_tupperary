@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Gera um servidor Node independente (útil para hospedar em casa / Docker).
   output: "standalone",
+  // As fontes da imagem de divulgação são lidas do disco: garante que vão junto no build standalone.
+  outputFileTracingIncludes: {
+    "/admin/rifas/[id]/imagem": ["./assets/fonts/*.ttf"],
+  },
   experimental: {
     serverActions: { bodySizeLimit: "6mb" }, // fotos de prêmios (o servidor limita a 5 MB)
   },

@@ -13,8 +13,8 @@ executado está em [Pendências](#pendências), com o motivo.
 | Lint (ESLint + regras do React Compiler) | `npx eslint .` | ✅ 0 erros |
 | Tipos | `npx tsc --noEmit` | ✅ 0 erros |
 | Unitários (Pix) | `npm run test:unit` | ✅ 13/13 |
-| Banco (regras, concorrência, sorteio, permissões) | `npm run test:db` | ✅ 50/50 (rodado 3× seguidas, sem falha intermitente) |
-| E2E no navegador | `npm run test:e2e` | ✅ 17/17 contra `next start` (os 15 originais também passaram contra o **container Docker**) |
+| Banco (regras, concorrência, sorteio, permissões) | `npm run test:db` | ✅ 54/54 (os 50 originais rodaram 3× seguidas sem falha intermitente; +4 da exclusão de rifa em 10/12) |
+| E2E no navegador | `npm run test:e2e` | ✅ 19/19 contra `next start` (os 15 originais também passaram contra o **container Docker**) |
 | Auditoria de dependências | `npm audit` | ✅ 0 vulnerabilidades |
 | Imagem Docker | `docker build` + subir com sistema de arquivos somente-leitura | ✅ sobe, healthcheck ok, roda como usuário `node` (não root) |
 | Build de produção | `next build` | ✅ |
@@ -89,6 +89,41 @@ concorrente a menos) e apagar os dados pessoais (LGPD).
 | Upload de arquivo que não é imagem | Recusado. Uma foto válida vira WebP **sem EXIF/GPS** |
 | Cabeçalhos | CSP com nonce, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP |
 
+### Excluir rifa e imagem para divulgar (atualização de 10/12/2026)
+
+**Banco (4 testes):**
+- Um rascunho sem reservas é excluído sem confirmação, e a função devolve as fotos para apagar do Storage.
+- Uma rifa publicada com reservas (pagas e pendentes) só é excluída digitando o título.
+  - Os valores errados `null`, `""`, `"outra rifa"` e `"Rifa de"` são recusados e não apagam nada.
+  - Maiúsculas e espaços extras no título não importam.
+  - Depois da exclusão não sobra nada em reservas, números ou prêmios.
+  - A auditoria registra quantas reservas e quantas pagas havia.
+- Uma rifa sorteada é recusada com `SORTEIO_INICIADO`.
+- A chave secreta é recusada com o erro `42501`, e um usuário comum é recusado com `NAO_AUTORIZADO`.
+
+**Navegador (2 testes):**
+- Imagem para divulgar:
+  - Sem login, o pedido é redirecionado para o login.
+  - Logada sem ser admin, a resposta é `401`.
+  - A organizadora gera a imagem pela tela: aparece a prévia e o botão de baixar (`rifa-<slug>.png`). O PNG tem 1080×1920 e `Cache-Control: no-store`.
+  - Em rascunho, a rota responde `409` e a tela explica que é preciso publicar.
+- Excluir uma rifa com 2 reservas:
+  - O botão fica desligado até o nome estar certo.
+  - Depois de excluir, a página da rifa e o link "meus números" dizem que não existem mais.
+
+**A imagem só usa dados públicos.** Ela é montada a partir de `pub_rifa`, a mesma função da página
+pública, que já é testada para nunca devolver telefone nem sobrenome. Ela também não tem chave Pix:
+o pagamento é sempre pelo link.
+
+**Desempenho.** A primeira versão levava **~3,7 s** para gerar cada imagem.
+- O perfil mostrou que quase todo o tempo ia na rasterização do SVG.
+- A causa era o `overflow: hidden` das casinhas da cartela, que gerava ~150 máscaras.
+- Troquei por um corte do nome feito no código. Agora leva **~0,6 s**, medido no build standalone, que é o mesmo do Docker.
+
+> Observação: desde as telas de carregamento (`loading.tsx`), uma rifa ou link que não existe responde
+> **200 com `noindex`**, e não mais 404. A página continua dizendo "não encontrada". É o comportamento
+> documentado do Next ao fazer streaming (`loading.md`) e não afeta as clientes.
+
 ### Resposta ao toque (atualização de 10/12/2026)
 Medido com o servidor atrasado de propósito (simulando 4G ruim), tocando numa rifa na página inicial:
 
@@ -110,6 +145,8 @@ Dois testes novos garantem que isso não volta:
 | Acesso aos dados | Tabelas em schema privado, RLS ligado, nenhum grant. Acesso só por funções `SECURITY DEFINER` com `search_path` vazio |
 | Admin | 3 camadas: proxy (precisa de login) → `comoAdmin` em toda ação → `assert_admin()` dentro de cada função SQL |
 | Entradas | Todas as 17 server actions conferidas: as de admin usam `comoAdmin` + validação de UUID/zod, e as públicas usam rate limit + zod. Só `sair` não tem guarda (é o logout) |
+| Imagem de divulgação | Rota `GET /admin/rifas/[id]/imagem`: proxy exige login, a rota confere `sessaoAdmin()` (401) e valida o UUID. Depois de achar a rifa, usa só os dados públicos (`pub_rifa`). Resposta `private, no-store`. Fotos baixadas com timeout de 4 s e limite de pixels no `sharp` |
+| Excluir rifa | `admin_excluir_rifa` só para `authenticated` + `assert_admin()`. Com reservas exige o título digitado. Recusa rifa sorteada. Grava auditoria |
 | XSS | Nenhum `dangerouslySetInnerHTML`/`eval`. React escapa tudo, a CSP com nonce + `strict-dynamic` bloqueia scripts injetados, e links `javascript:` são recusados |
 | CSRF | Proteção de Origin nativa das Server Actions (testada) + cookies `SameSite` |
 | Segredos | Nenhuma variável `NEXT_PUBLIC_`. Bundle do navegador verificado: sem chave secreta nem salt. Nada de `.env` no git e nada embutido na imagem Docker |

@@ -6,8 +6,9 @@ import { reais } from "@/lib/formato";
 import { urlFoto } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validacao";
 import { BotaoCompartilhar } from "@/components/Compartilhar";
-import { BotaoAcao, FormPremio, FormRifa, type PremioAdmin, type RifaAdmin } from "../../componentes";
-import { anonimizarAction, excluirRifaAction, mudarStatusAction, removerPremioAction } from "../../acoes";
+import { BotaoAcao, ExcluirRifa, FormPremio, FormRifa, type PremioAdmin, type RifaAdmin } from "../../componentes";
+import { ImagemDivulgacao } from "../../ImagemDivulgacao";
+import { anonimizarAction, mudarStatusAction, removerPremioAction } from "../../acoes";
 
 export default async function EditarRifa({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -15,7 +16,7 @@ export default async function EditarRifa({ params }: { params: Promise<{ id: str
   const sb = await exigirAdmin();
   const { data } = await sb.rpc("admin_rifa", { p_id: id });
   if (!data) notFound();
-  const rifa = data as RifaAdmin & { premios: PremioAdmin[] };
+  const rifa = data as RifaAdmin & { premios: PremioAdmin[]; qtd_reservas?: number };
   const travado = rifa.sorteio_iniciado || rifa.status === "sorteada";
   const url = `${env.siteUrl}/r/${rifa.slug}`;
   const proxima = (rifa.premios.at(-1)?.colocacao ?? 0) + 1;
@@ -53,11 +54,17 @@ export default async function EditarRifa({ params }: { params: Promise<{ id: str
               Apagar dados pessoais (LGPD)
             </BotaoAcao>
           )}
-          {rifa.status === "rascunho" && !rifa.tem_reservas && (
-            <BotaoAcao cor="neutro" acao={excluirRifaAction.bind(null, rifa.id)} confirmar="Excluir este rascunho de vez?">Excluir rascunho</BotaoAcao>
-          )}
         </div>
         {rifa.status !== "rascunho" && <BotaoCompartilhar texto={`🍀 ${rifa.titulo} · ${reais(rifa.preco_centavos)} o número!`} url={url} />}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-roxo-100">
+        <h2 className="font-titulo text-xl font-bold text-roxo-800">Imagem para divulgar</h2>
+        {rifa.status === "rascunho" ? (
+          <p className="text-sm text-roxo-700">Publique a rifa para gerar a imagem de divulgação com a cartela.</p>
+        ) : (
+          <ImagemDivulgacao rifaId={rifa.id} slug={rifa.slug} texto={`🍀 ${rifa.titulo} · escolha seu número: ${url}`} />
+        )}
       </section>
 
       <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-roxo-100">
@@ -86,6 +93,11 @@ export default async function EditarRifa({ params }: { params: Promise<{ id: str
             <FormPremio key={`novo-${proxima}`} rifaId={rifa.id} proximaColocacao={proxima} />
           </div>
         )}
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-3xl bg-white p-5 shadow-sm ring-2 ring-magenta-500/30">
+        <h2 className="font-titulo text-xl font-bold text-magenta-700">Excluir rifa</h2>
+        <ExcluirRifa rifa={rifa} qtdReservas={rifa.qtd_reservas ?? 0} />
       </section>
     </div>
   );

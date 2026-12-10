@@ -4,7 +4,7 @@ import { startTransition, useActionState, useState, useTransition } from "react"
 import { useRouter } from "next/navigation";
 import type { Resultado } from "@/lib/admin";
 import { isoParaLocal } from "@/lib/formato";
-import { salvarConfigAction, salvarPremioAction, salvarRifaAction } from "./acoes";
+import { excluirRifaAction, salvarConfigAction, salvarPremioAction, salvarRifaAction } from "./acoes";
 import { TextoBotao } from "@/components/Carregando";
 
 /**
@@ -335,6 +335,75 @@ export function FormConfig({ c }: { c: ConfigAdmin }) {
         <Mensagem r={estado?.ok ? { ok: true, msg: "Configurações salvas!" } : estado} />
         <button disabled={enviando} aria-busy={enviando} className="min-h-12 rounded-2xl bg-roxo-600 font-bold text-white disabled:opacity-60">
           <TextoBotao pendente={enviando} texto="Salvando…">Salvar configurações</TextoBotao>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ------------------------------------------------------------------ Excluir rifa
+/**
+ * Zona de perigo no fim da página. Sem reservas: um toque + confirmação.
+ * Com reservas: precisa digitar o nome da rifa (o banco confere de novo).
+ */
+export function ExcluirRifa({ rifa, qtdReservas }: { rifa: Pick<RifaAdmin, "id" | "titulo" | "status" | "sorteio_iniciado">; qtdReservas: number }) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  const confere = texto.trim().toLowerCase() === rifa.titulo.trim().toLowerCase();
+
+  if (rifa.sorteio_iniciado || rifa.status === "sorteada") {
+    return (
+      <p className="text-sm text-roxo-900/70">
+        Esta rifa já foi sorteada e não pode ser excluída: o resultado fica registrado para sempre (é o que garante que ninguém refaz um sorteio).
+      </p>
+    );
+  }
+  if (qtdReservas === 0) {
+    return (
+      <BotaoAcao cor="neutro" acao={excluirRifaAction.bind(null, rifa.id, undefined)} confirmar={`Excluir a rifa “${rifa.titulo}” de vez?`}>
+        Excluir rifa
+      </BotaoAcao>
+    );
+  }
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="min-h-12 self-start rounded-xl bg-white px-4 font-bold text-magenta-700 ring-2 ring-magenta-500/40">
+        Excluir rifa…
+      </button>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!confere) return;
+        setErro(null);
+        iniciar(async () => {
+          const r = await excluirRifaAction(rifa.id, texto);
+          if (!r.ok) setErro(r.erro);
+        });
+      }}
+    >
+      <p className="rounded-xl bg-magenta-100 p-3 text-sm font-semibold text-magenta-700">
+        Esta rifa tem {qtdReservas} {qtdReservas === 1 ? "reserva" : "reservas"}. Ao excluir, as reservas e os links “meus números” das
+        clientes deixam de existir. Se alguém já pagou, combine a devolução antes. Não dá para desfazer.
+      </p>
+      <label className={rotulo}>
+        <span>
+          Para confirmar, digite o nome da rifa: <strong className="select-all">{rifa.titulo}</strong>
+        </span>
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" className={campo} aria-label="Nome da rifa para confirmar" />
+      </label>
+      {erro && <p role="alert" className="text-sm font-bold text-magenta-700">{erro}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => { setAberto(false); setTexto(""); }} className="min-h-12 flex-1 rounded-xl bg-white font-bold text-roxo-700 ring-2 ring-roxo-200">
+          Cancelar
+        </button>
+        <button type="submit" disabled={!confere || pendente} aria-busy={pendente} className="min-h-12 flex-1 rounded-xl bg-magenta-600 font-bold text-white disabled:opacity-40">
+          <TextoBotao pendente={pendente} texto="Excluindo…">Excluir de vez</TextoBotao>
         </button>
       </div>
     </form>

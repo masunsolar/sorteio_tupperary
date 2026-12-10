@@ -27,6 +27,7 @@ const MENSAGENS: Record<string, string> = {
   TEM_RESERVAS: "Essa rifa já tem reservas.",
   NUMEROS_PERDIDOS: "O prazo venceu e parte dos números já é de outra pessoa.",
   PREMIO_NAO_ENCONTRADO: "Prêmio não encontrado.",
+  CONFIRMACAO_INVALIDA: "Digite o nome da rifa exatamente como aparece para confirmar a exclusão.",
   RATE_LIMIT: "Muitas tentativas seguidas. Aguarde um minuto e tente de novo.",
 };
 

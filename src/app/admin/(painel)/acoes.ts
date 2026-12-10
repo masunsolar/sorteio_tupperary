@@ -75,9 +75,13 @@ export async function mudarStatusAction(rifaId: string, status: string): Promise
   });
 }
 
-export async function excluirRifaAction(rifaId: string): Promise<Resultado> {
+export async function excluirRifaAction(rifaId: string, confirmacao?: string): Promise<Resultado> {
   const r = await comoAdmin(async (sb) => {
-    ou(await sb.rpc("admin_excluir_rifa", { p_id: id(rifaId) }));
+    const fotos = ou(
+      await sb.rpc("admin_excluir_rifa", { p_id: id(rifaId), p_confirmacao: typeof confirmacao === "string" ? confirmacao.slice(0, 200) : null }),
+    ) as string[] | null;
+    // A rifa já foi apagada no banco; se apagar as fotos falhar, só sobram arquivos órfãos (sem dado pessoal).
+    if (fotos?.length) await sb.storage.from("premios").remove(fotos);
   });
   if (r.ok) redirect("/admin");
   return r;

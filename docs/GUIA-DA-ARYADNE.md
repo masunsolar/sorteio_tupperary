@@ -40,6 +40,20 @@ Entre em **Reservas**. As abas mostram:
 - A cliente perdeu o link? Toque em **Novo link** e mande pelo WhatsApp (o antigo para de funcionar).
 - O botão do WhatsApp em cada reserva abre a conversa com ela.
 
+### Imagem para divulgar no status 📸
+
+Na página da rifa, em **Imagem para divulgar**, toque em **Gerar imagem para divulgar**. Em menos de um
+segundo aparece uma arte no formato do status (WhatsApp/Instagram) com os prêmios, a cartela e quem já
+pagou, igual à arte que você fazia à mão, só que montada sozinha.
+
+- No celular, **Compartilhar imagem** abre direto o WhatsApp/Instagram. No computador, use **Baixar imagem**.
+- Vendeu mais números? Toque em **Atualizar** e poste de novo.
+- Na imagem aparece só o **primeiro nome e a inicial** (ex.: "Ana S."), nunca o telefone.
+- **Não tem a chave Pix na imagem, de propósito.** A cliente paga pelo link, que já vem com o valor certo e
+  os números reservados para ela. Pix "solto" pela imagem dá confusão (valor errado, número que ninguém
+  reservou). O link aparece embaixo, em destaque.
+- Em **rascunho** não dá para gerar: publique a rifa primeiro.
+
 ## Dia do sorteio (na live)
 
 1. Abra a rifa e toque em **Sorteio**. Se as vendas ainda estiverem abertas, toque em **Encerrar vendas agora**.
@@ -58,6 +72,19 @@ mostra os ganhadores (só primeiro nome e inicial).
 
 Combine a entrega com quem ganhou. Quando terminar, abra a rifa e toque em
 **Apagar dados pessoais (LGPD)**: os telefones somem e fica só "Maria S.". É mais seguro para todo mundo.
+
+## Apagar uma rifa de teste
+
+Abra a rifa e role até **Excluir rifa**, no fim da página.
+
+- **Sem nenhuma reserva:** toque em **Excluir rifa** e confirme.
+- **Com reservas (ex.: você testou reservando números):** toque em **Excluir rifa…**, digite o **nome da rifa**
+  exatamente como aparece (maiúsculas não importam) e toque em **Excluir de vez**. As reservas e os links
+  "meus números" das clientes param de funcionar. Se alguém de verdade já pagou, combine a devolução antes.
+- **Rifa já sorteada não pode ser excluída.** O resultado fica guardado para provar que o sorteio foi justo.
+  Se quiser tirar os dados das clientes, use **Apagar dados pessoais (LGPD)**.
+
+Não dá para desfazer, por isso o site pede o nome da rifa.
 
 ## Cuidados
 
